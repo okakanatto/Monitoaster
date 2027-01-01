@@ -1,0 +1,37 @@
+# 使っている部品が、決めた一覧(deny.toml)のものだけか、既知の脆弱性がないかを調べる。毎週の分で見つかると、
+# リポジトリの持ち主に GitHub から通知が届く。直し方は CONTRIBUTING.md の「脆弱性に対応する」。
+name: 部品の確認
+
+on:
+  schedule:
+    - cron: "17 3 * * 1" # 毎週月曜
+  push:
+    branches: [main]
+    paths: &paths [Cargo.lock, deny.toml, .github/workflows/audit.yml]
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: cargo-deny
+    # 非公開のリポジトリに写して使うときは、使える時間に限りがあるので、手で動かしたときだけ流す。
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 道具を入れる
+        run: |
+          rustup toolchain install --no-self-update
+          cargo install cargo-deny --locked --version 0.20.2
+
+      - name: 脆弱性、ライセンス、取得元、部品の一覧を調べる
+        run: cargo deny --locked --workspace check

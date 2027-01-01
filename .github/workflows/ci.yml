@@ -1,0 +1,104 @@
+# 変更のたびに流す検査と試験。配布する exe も、ここの windows で作り、試験を通したものを使う(release.yml)。
+#
+# アクションはコミットのハッシュで固定し、行末に版を書く。環境変数 RUSTFLAGS は設定しない(設定すると、
+# .cargo/config.toml にある、安全のためのビルドの設定が無視される)。
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  linux:
+    name: 検査
+    # 非公開のリポジトリに写して使うときは、使える時間に限りがあるので、手で動かしたときだけ流す。windows も同じ。
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust を入れる(rust-toolchain.toml の版)
+        run: rustup toolchain install --no-self-update
+
+      # 依存の一覧、ライセンス、脆弱性は、audit.yml で調べる。
+      - name: 検査
+        run: bash tools/check_all.sh
+
+  windows:
+    name: 試験と exe の作成
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust を入れる(rust-toolchain.toml の版)
+        run: rustup toolchain install --no-self-update
+
+      # 初めは 1024×768 で、試験のウィンドウが収まらない。
+      - name: 画面を広げる
+        shell: powershell
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+
+      - name: 単体試験
+        run: cargo test --locked
+
+      # 単体試験が落ちても、ここから先の結果も1回で分かるようにする。
+      - name: 配布する exe を作って調べる
+        id: exe
+        if: ${{ !cancelled() }}
+        run: |
+          bash tools/build_release.sh
+          bash tools/check_exe.sh target/release/Monitoaster.exe
+
+      - name: 通し試験(exe を動かして操作する)
+        if: ${{ !cancelled() && steps.exe.outcome == 'success' }}
+        run: |
+          cargo build --locked -p e2e
+          timeout -k 10 900 target/debug/e2e.exe target/release/Monitoaster.exe target/e2e-out
+
+      # 写っているのは、試験用の仮想の画面だけ。
+      - name: 通し試験の画面の写しを残す
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-out
+          path: target/e2e-out/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: SHA-256 を計算する
+        run: |
+          mkdir dist
+          cp target/release/Monitoaster.exe dist/
+          cd dist
+          sha256sum --text Monitoaster.exe | tee SHA256SUMS.txt "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Monitoaster
+          path: dist/
+          if-no-files-found: error

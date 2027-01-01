@@ -1,0 +1,5 @@
+# ツールチェーンを固定する。検査の結果と exe の作り方が、環境や日によって変わらないようにするため。上げ方は CONTRIBUTING.md。
+[toolchain]
+channel = "1.101.0"
+components = ["rustfmt", "clippy", "llvm-tools"]
+targets = ["x86_64-pc-windows-msvc", "x86_64-pc-windows-gnu"]

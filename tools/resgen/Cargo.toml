@@ -1,0 +1,10 @@
+# exe に埋め込むリソース(アイコンとバージョン情報)を作る道具。製品とは別のパッケージで、exe には入らない。
+[package]
+name = "resgen"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+monitoaster = { path = "../.." }

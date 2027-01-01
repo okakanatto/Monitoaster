@@ -1,0 +1,11 @@
+# GitHub Actions で使っているアクションの版を上げるプルリクエストを、月に1回、1つにまとめて作ってもらう。
+# Rust の部品は、ここでは上げない。脆弱性が見つかったときに上げる(CONTRIBUTING.md の「脆弱性に対応する」)。
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

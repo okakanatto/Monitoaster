@@ -1,0 +1,37 @@
+name: うまく動かないとき
+description: 通知されない、関係のないときに通知される、表示がおかしいなど
+body:
+  - type: markdown
+    attributes:
+      value: |
+        先に、説明書の[「困ったとき」](https://github.com/okakanatto/Monitoaster#困ったとき)を見てください。設定で直ることがあります。
+
+        **Issue はだれでも見られます。** 画面の写しを付けるときは、仕事の内容や、ユーザー名の入ったパスが写っていないか確かめてください。
+
+        English is welcome.
+  - type: textarea
+    id: what
+    attributes:
+      label: 何をして、どうなりましたか
+      description: 監視していたもの(アプリの種類、変わる所の大きさや色)も書いてください。
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Monitoaster のバージョン
+      description: 「設定」の「全般」に出ています。
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows のバージョン、画面の数と拡大率
+      placeholder: Windows 11 24H2、画面2つ(100% と 150%)
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: 変えた設定
+      description: 「通知する条件」「感度」「通知するまでの時間」など、最初の値から変えたものがあれば書いてください。

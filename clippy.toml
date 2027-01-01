@@ -1,0 +1,103 @@
+# 使わない決まりの API。`cargo clippy` が見つける。決まりの理由は SECURITY.md にある。
+#
+# - 通信しない。ほかのプログラムを動かさない、触れない
+# - ファイルに書くのは src/config/store だけ。画面の内容をどこにも残さない
+# - ログを出さない
+#
+# allow-invalid は、その API が今の環境のコードに入っていない(windows クレートの feature を有効にしていない、
+# Linux で調べているなど)ときに、警告しないため。
+
+disallowed-types = [
+    { path = "std::net::TcpStream", reason = "通信しない" },
+    { path = "std::net::TcpListener", reason = "通信しない" },
+    { path = "std::net::UdpSocket", reason = "通信しない" },
+    { path = "std::process::Command", reason = "ほかのプログラムを動かさない" },
+    { path = "std::fs::OpenOptions", reason = "ファイルに書くのは src/config/store だけ" },
+    { path = "std::fs::DirBuilder", reason = "ファイルに書くのは src/config/store だけ" },
+]
+
+disallowed-macros = [
+    { path = "std::print", reason = "ログを出さない" },
+    { path = "std::println", reason = "ログを出さない" },
+    { path = "std::eprint", reason = "ログを出さない" },
+    { path = "std::eprintln", reason = "ログを出さない" },
+    { path = "std::dbg", reason = "ログを出さない" },
+]
+
+disallowed-methods = [
+    # ファイルに書く
+    { path = "std::fs::File::create", reason = "ファイルに書くのは src/config/store だけ" },
+    { path = "std::fs::File::create_new", reason = "ファイルに書くのは src/config/store だけ" },
+    { path = "std::fs::File::options", reason = "ファイルに書くのは src/config/store だけ" },
+    { path = "std::fs::write", reason = "ファイルに書くのは src/config/store だけ" },
+    { path = "std::fs::copy", reason = "ファイルに書くのは src/config/store だけ" },
+    { path = "std::fs::rename", reason = "ファイルに書くのは src/config/store だけ" },
+    { path = "std::fs::create_dir", reason = "ファイルに書くのは src/config/store だけ" },
+    { path = "std::fs::create_dir_all", reason = "ファイルに書くのは src/config/store だけ" },
+    { path = "std::fs::remove_file", reason = "ファイルに書くのは src/config/store だけ" },
+    { path = "std::fs::remove_dir", reason = "ファイルに書くのは src/config/store だけ" },
+    { path = "std::fs::remove_dir_all", reason = "ファイルに書くのは src/config/store だけ" },
+    { path = "std::fs::hard_link", reason = "ファイルに書くのは src/config/store だけ" },
+    { path = "std::fs::set_permissions", reason = "ファイルに書くのは src/config/store だけ" },
+    { path = "std::os::windows::fs::symlink_file", reason = "ファイルに書くのは src/config/store だけ", allow-invalid = true },
+    { path = "std::os::windows::fs::symlink_dir", reason = "ファイルに書くのは src/config/store だけ", allow-invalid = true },
+    { path = "windows::Win32::Storage::FileSystem::CreateFileW", reason = "ファイルに書くのは src/config/store だけ", allow-invalid = true },
+    { path = "windows::Win32::Storage::FileSystem::CreateFileA", reason = "ファイルに書くのは src/config/store だけ", allow-invalid = true },
+    { path = "windows::Win32::Storage::FileSystem::WriteFile", reason = "ファイルに書くのは src/config/store だけ", allow-invalid = true },
+    { path = "windows::Win32::Storage::FileSystem::CopyFileW", reason = "ファイルに書くのは src/config/store だけ", allow-invalid = true },
+    { path = "windows::Win32::Storage::FileSystem::MoveFileExW", reason = "ファイルに書くのは src/config/store だけ", allow-invalid = true },
+    { path = "windows::Win32::Storage::FileSystem::ReplaceFileW", reason = "ファイルに書くのは src/config/store だけ", allow-invalid = true },
+    { path = "windows::Win32::Storage::FileSystem::DeleteFileW", reason = "ファイルに書くのは src/config/store だけ", allow-invalid = true },
+
+    # 画面の内容が、ほかのアプリやファイルに残る
+    { path = "windows::Win32::System::DataExchange::OpenClipboard", reason = "画面の内容を残さない", allow-invalid = true },
+    { path = "windows::Win32::System::DataExchange::SetClipboardData", reason = "画面の内容を残さない", allow-invalid = true },
+    { path = "windows::Win32::System::Ole::OleSetClipboard", reason = "画面の内容を残さない", allow-invalid = true },
+    { path = "windows::Win32::Graphics::Gdi::CreateEnhMetaFileW", reason = "画面の内容を残さない", allow-invalid = true },
+    { path = "windows::Win32::Graphics::Gdi::CreateEnhMetaFileA", reason = "画面の内容を残さない", allow-invalid = true },
+    { path = "windows::Win32::Graphics::Gdi::CreateMetaFileW", reason = "画面の内容を残さない", allow-invalid = true },
+    { path = "windows::Win32::Graphics::Gdi::CreateMetaFileA", reason = "画面の内容を残さない", allow-invalid = true },
+    { path = "windows::Win32::Graphics::Gdi::CopyEnhMetaFileW", reason = "画面の内容を残さない", allow-invalid = true },
+    { path = "windows::Win32::UI::Shell::SHAddToRecentDocs", reason = "「最近使った項目」に残さない", allow-invalid = true },
+    { path = "windows::Win32::UI::Shell::SHFileOperationW", reason = "ファイルに書くのは src/config/store だけ", allow-invalid = true },
+    { path = "windows::Win32::System::Registry::RegSetValueExW", reason = "レジストリに書かない", allow-invalid = true },
+    { path = "windows::Win32::System::Registry::RegSetKeyValueW", reason = "レジストリに書かない", allow-invalid = true },
+    { path = "windows::Win32::System::Registry::RegCreateKeyExW", reason = "レジストリに書かない", allow-invalid = true },
+
+    # ほかのプロセスを動かす、触れる
+    { path = "windows::Win32::System::Threading::OpenProcess", reason = "ほかのプロセスに触れない", allow-invalid = true },
+    { path = "windows::Win32::System::Threading::CreateProcessW", reason = "ほかのプログラムを動かさない", allow-invalid = true },
+    { path = "windows::Win32::System::Threading::CreateProcessA", reason = "ほかのプログラムを動かさない", allow-invalid = true },
+    { path = "windows::Win32::System::Threading::WinExec", reason = "ほかのプログラムを動かさない", allow-invalid = true },
+    { path = "windows::Win32::System::Threading::CreateRemoteThread", reason = "ほかのプロセスに触れない", allow-invalid = true },
+    { path = "windows::Win32::System::Diagnostics::Debug::ReadProcessMemory", reason = "ほかのプロセスに触れない", allow-invalid = true },
+    { path = "windows::Win32::System::Diagnostics::Debug::WriteProcessMemory", reason = "ほかのプロセスに触れない", allow-invalid = true },
+    { path = "windows::Win32::UI::Shell::ShellExecuteW", reason = "ほかのプログラムを動かさない", allow-invalid = true },
+    { path = "windows::Win32::UI::Shell::ShellExecuteA", reason = "ほかのプログラムを動かさない", allow-invalid = true },
+    { path = "windows::Win32::UI::Shell::ShellExecuteExW", reason = "ほかのプログラムを動かさない", allow-invalid = true },
+    { path = "windows::Win32::UI::Shell::ShellExecuteExA", reason = "ほかのプログラムを動かさない", allow-invalid = true },
+    { path = "windows::Win32::UI::Shell::SHOpenWithDialog", reason = "ほかのプログラムを動かさない", allow-invalid = true },
+
+    # 利用者の操作をまねる、読み取る
+    { path = "windows::Win32::UI::Input::KeyboardAndMouse::SendInput", reason = "入力をまねない", allow-invalid = true },
+    { path = "windows::Win32::UI::Input::KeyboardAndMouse::keybd_event", reason = "入力をまねない", allow-invalid = true },
+    { path = "windows::Win32::UI::Input::KeyboardAndMouse::mouse_event", reason = "入力をまねない", allow-invalid = true },
+    { path = "windows::Win32::UI::Input::KeyboardAndMouse::BlockInput", reason = "入力を止めない", allow-invalid = true },
+    { path = "windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState", reason = "ほかのアプリへの入力を読まない", allow-invalid = true },
+    { path = "windows::Win32::UI::Input::RegisterRawInputDevices", reason = "ほかのアプリへの入力を読まない", allow-invalid = true },
+    { path = "windows::Win32::UI::WindowsAndMessaging::SetWindowsHookExW", reason = "ほかのアプリへの入力を読まない", allow-invalid = true },
+    { path = "windows::Win32::UI::WindowsAndMessaging::SetWindowsHookExA", reason = "ほかのアプリへの入力を読まない", allow-invalid = true },
+
+    # 名前を文字列で渡して呼ぶと、この一覧で見つけられない
+    { path = "windows::Win32::System::LibraryLoader::GetProcAddress", reason = "呼ぶ API は、ソースから分かるようにする", allow-invalid = true },
+    { path = "windows::Win32::System::LibraryLoader::LoadLibraryW", reason = "呼ぶ API は、ソースから分かるようにする", allow-invalid = true },
+    { path = "windows::Win32::System::LibraryLoader::LoadLibraryA", reason = "呼ぶ API は、ソースから分かるようにする", allow-invalid = true },
+    { path = "windows::Win32::System::LibraryLoader::LoadLibraryExW", reason = "呼ぶ API は、ソースから分かるようにする", allow-invalid = true },
+    { path = "windows::Win32::System::LibraryLoader::LoadLibraryExA", reason = "呼ぶ API は、ソースから分かるようにする", allow-invalid = true },
+
+    # ログ
+    { path = "std::io::stdout", reason = "ログを出さない" },
+    { path = "std::io::stderr", reason = "ログを出さない" },
+    { path = "windows::Win32::System::Diagnostics::Debug::OutputDebugStringW", reason = "ログを出さない", allow-invalid = true },
+    { path = "windows::Win32::System::Diagnostics::Debug::OutputDebugStringA", reason = "ログを出さない", allow-invalid = true },
+]

@@ -1,0 +1,23 @@
+# 通し試験の台本。製品とは別のパッケージで、製品の exe には何も入らない。
+#
+# 製品の exe を実際に起動して操作するため、入力の送出(SendInput)やプロセスの起動を使う。製品が
+# それらを使わないという決まりは、ここには当てはめない。依存は製品と同じ windows だけ。
+[package]
+name = "e2e"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+windows = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }

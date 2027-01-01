@@ -1,0 +1,79 @@
+[package]
+name = "monitoaster"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.101"
+license = "MIT"
+description = "画面の選んだ範囲を監視し、表示が変わったらエフェクト・音・バナーで通知する Windows 用のアプリ"
+repository = "https://github.com/okakanatto/Monitoaster"
+publish = false
+build = "build.rs"
+
+# 道具も同じ Cargo.lock で版をそろえる。製品の exe には入らない。
+[workspace]
+members = ["tools/e2e", "tools/resgen"]
+
+[lib]
+name = "monitoaster"
+path = "src/lib.rs"
+
+[[bin]]
+name = "Monitoaster"
+path = "src/main.rs"
+
+# 直接依存は windows / serde / serde_json の3つだけ。増えるほど、脆弱性に備える手間と、
+# 信用しなければならない相手が増える。build-dependencies と dev-dependencies も増やさない。
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Linux上で OS非依存モジュールの単体テストを回せるよう、windows は cfg(windows) に限る。
+# features は使う分だけ足す(exeサイズとビルド時間のため)。
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Direct2D",
+    "Win32_Graphics_Direct2D_Common",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_DirectComposition",
+    "Win32_Graphics_DirectWrite",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_Media_Audio",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_ErrorReporting",
+    "Win32_System_LibraryLoader",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_StationsAndDesktops",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Controls",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# unsafe は src/platform 以下だけ。platform だけが #![allow(unsafe_code)] を書ける。
+# forbid ではなく deny にしているのは、platform で allow できるようにするため。
+# 他のモジュールは各ファイル先頭に #![forbid(unsafe_code)] を置く。
+[lints.rust]
+unsafe_code = "deny"
+
+# 小さく作る。overflow-checks はリリースでも有効にし、計算があふれたら続けずに終わる。
+# 画像を大量に作って判定を試すので、試験は少し最適化して流す(あふれの検査と debug_assert は残る)。
+[profile.test]
+opt-level = 1
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+overflow-checks = true

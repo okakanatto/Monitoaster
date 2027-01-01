@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 脆弱性を見つけたとき
+    url: https://github.com/okakanatto/Monitoaster/security/advisories/new
+    about: 公開の Issue には書かず、ここから知らせてください。やり取りは公開されません。

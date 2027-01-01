@@ -1,0 +1,87 @@
+# リリースを作る。Actions の画面で「Run workflow」を押すと、検査と試験をすべて通した exe を、Cargo.toml の版の
+# 名前で公開する。同じ版のタグがもうあれば、何もせずに失敗する。
+name: リリース
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  version:
+    name: 版の確認
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # 古いタグが残っていると、そのタグのソースと、新しい exe が組になってしまう。
+      - name: まだ使っていない版か
+        id: version
+        run: |
+          tag=v$(cargo metadata --no-deps --format-version 1 |
+            jq -er '.packages[] | select(.name == "monitoaster") | .version')
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref')
+          if grep -qxF "refs/tags/$tag" <<<"$tags"; then
+            echo "::error::$tag はもうあります。Cargo.toml の版を上げてください。"
+            exit 1
+          fi
+          echo "tag=$tag" >>"$GITHUB_OUTPUT"
+
+  audit:
+    name: 部品の確認
+    needs: version
+    uses: ./.github/workflows/audit.yml
+
+  ci:
+    name: 検査と試験
+    needs: version
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: 公開
+    needs: [version, audit, ci]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # タグとリリースを作る
+      actions: read # 上で作った exe を受け取る
+      id-token: write # 作られた場所の証明に署名する
+      attestations: write # 証明を残す
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 検査と試験を通った exe を受け取る
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name Monitoaster --dir dist
+          cd dist && sha256sum -c SHA256SUMS.txt
+
+      - name: このソースから作られたことの証明を残す
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/Monitoaster.exe
+
+      - name: リリースを作る
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          gh release create "$TAG" dist/Monitoaster.exe dist/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "Monitoaster ${TAG#v}" --notes-file .github/release-notes.md
